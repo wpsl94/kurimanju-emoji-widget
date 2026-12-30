@@ -149,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSSearchFieldDelegate 
     private let cell: CGFloat = 38
     private let padding: CGFloat = 14
     private let scrollerGutter: CGFloat = 14
-    private let currentVersion = 2
+    private let currentVersion = 3
     private let updateBase = "https://raw.githubusercontent.com/wpsl94/kurimanju-emoji-widget/main"
     private let headerHeight: CGFloat = 40
     private let tabsHeight: CGFloat = 62
@@ -656,7 +656,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSSearchFieldDelegate 
         do { try fm.createDirectory(at: srcDir, withIntermediateDirectories: true) }
         catch { showStatus("업데이트 실패"); return }
 
-        let files = ["main.swift", "EmojiData.swift", "build.command"]
+        let files = ["main.swift", "EmojiData.swift", "build.command", "icon.png"]
         let group = DispatchGroup()
         var failed = false
         for name in files {

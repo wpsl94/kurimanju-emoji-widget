@@ -27,10 +27,22 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleExecutable</key><string>KurimanjuEmoji</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSUIElement</key><true/>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>
 PLIST
+
+# 앱 아이콘 만들기 (icon.png가 있을 때만)
+if [ -f icon.png ]; then
+  ICONSET="$(mktemp -d)/AppIcon.iconset"
+  mkdir -p "$ICONSET"
+  for size in 16 32 128 256 512; do
+    sips -z $size $size icon.png --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
+    sips -z $((size*2)) $((size*2)) icon.png --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns" || true
+fi
 
 swiftc -O -framework AppKit -framework Foundation -framework ApplicationServices main.swift EmojiData.swift -o "$APP/Contents/MacOS/KurimanjuEmoji"
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true

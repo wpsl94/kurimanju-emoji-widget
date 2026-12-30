@@ -152,7 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSSearchFieldDelegate 
     private let cell: CGFloat = 38
     private let padding: CGFloat = 14
     private let scrollerGutter: CGFloat = 14
-    private let currentVersion = 5
+    private let currentVersion = 6
     private let updateBase = "https://raw.githubusercontent.com/wpsl94/kurimanju-emoji-widget/main"
     private var headerHeight: CGFloat { (!collapsed && selectedTab == "폰트") ? 60 : 40 }
     private var tabsHeight: CGFloat { majorTab == "이모지" ? 96 : 34 }
@@ -180,7 +180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSSearchFieldDelegate 
 
     private var majorTitles: [String] { ["폰트", "이모티콘", "이모지"] }
     private var tabTitles: [String] {
-        ["자주"] + emojiCategories.map { $0.title }
+        ["자주", "하트"] + emojiCategories.map { $0.title }
     }
 
     // 한글 검색어 → 영문 이름 조각. 캡션 쓸 때 자주 찾는 것 위주.
@@ -250,6 +250,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSSearchFieldDelegate 
         }
         if selectedTab == "자주" {
             return favorites.map { EmojiItem(emoji: $0, name: "") }
+        }
+        if selectedTab == "하트" {
+            return emojiCategories.flatMap { $0.items }
+                .filter { $0.name.contains("heart") && !$0.name.contains("face") && !$0.name.contains("cat") && !$0.name.contains("couple") && !$0.name.contains("anatomical") }
         }
         return emojiCategories.first { $0.title == selectedTab }?.items ?? []
     }
@@ -600,7 +604,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSSearchFieldDelegate 
         }
         // 이모지 하위분류는 이모지 대분류일 때만 보인다.
         let showSub = majorTab == "이모지"
-        let perRow = 5
+        let perRow = 6
         let width = (totalWidth - gap * CGFloat(perRow - 1)) / CGFloat(perRow)
         for (index, button) in tabButtons.enumerated() {
             button.isHidden = !showSub

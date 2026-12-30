@@ -149,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSSearchFieldDelegate 
     private let cell: CGFloat = 38
     private let padding: CGFloat = 14
     private let scrollerGutter: CGFloat = 14
-    private let currentVersion = 3
+    private let currentVersion = 4
     private let updateBase = "https://raw.githubusercontent.com/wpsl94/kurimanju-emoji-widget/main"
     private let headerHeight: CGFloat = 40
     private let tabsHeight: CGFloat = 62
@@ -176,7 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSSearchFieldDelegate 
     }
 
     private var tabTitles: [String] {
-        ["자주"] + emojiCategories.map { $0.title }
+        ["자주", "폰트", "이모티콘"] + emojiCategories.map { $0.title }
     }
 
     // 한글 검색어 → 영문 이름 조각. 캡션 쓸 때 자주 찾는 것 위주.
@@ -225,7 +225,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSSearchFieldDelegate 
     }
 
     private var currentItems: [EmojiItem] {
-        let query = searchField?.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+        let rawQuery = searchField?.stringValue.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let query = rawQuery.lowercased()
+        if selectedTab == "폰트" {
+            return fontItems(for: rawQuery.isEmpty ? "kkotto" : rawQuery)
+        }
+        if selectedTab == "이모티콘" {
+            if query.isEmpty { return kaomojiItems }
+            return kaomojiItems.filter { $0.name.contains(query) || $0.emoji.contains(rawQuery) }
+        }
         if !query.isEmpty {
             let terms = koreanAliases
                 .filter { $0.key.contains(query) || query.contains($0.key) }
@@ -242,14 +250,71 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSSearchFieldDelegate 
         return emojiCategories.first { $0.title == selectedTab }?.items ?? []
     }
 
+    private func fontItems(for text: String) -> [EmojiItem] {
+        let styles: [(String, String, String, String)] = [
+            ("스크립트", "𝒜ℬ𝒞𝒟ℰℱ𝒢ℋℐ𝒥𝒦ℒℳ𝒩𝒪𝒫𝒬ℛ𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵", "𝒶𝒷𝒸𝒹ℯ𝒻ℊ𝒽𝒾𝒿𝓀𝓁𝓂𝓃ℴ𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏", "0123456789"),
+            ("굵은 스크립트", "𝓐𝓑𝓒𝓓𝓔𝓕𝓖𝓗𝓘𝓙𝓚𝓛𝓜𝓝𝓞𝓟𝓠𝓡𝓢𝓣𝓤𝓥𝓦𝓧𝓨𝓩", "𝓪𝓫𝓬𝓭𝓮𝓯𝓰𝓱𝓲𝓳𝓴𝓵𝓶𝓷𝓸𝓹𝓺𝓻𝓼𝓽𝓾𝓿𝔀𝔁𝔂𝔃", "0123456789"),
+            ("세리프 굵게", "𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝐌𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙", "𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳", "𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗"),
+            ("세리프 기울임", "𝐴𝐵𝐶𝐷𝐸𝐹𝐺𝐻𝐼𝐽𝐾𝐿𝑀𝑁𝑂𝑃𝑄𝑅𝑆𝑇𝑈𝑉𝑊𝑋𝑌𝑍", "𝑎𝑏𝑐𝑑𝑒𝑓𝑔ℎ𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧", "0123456789"),
+            ("산세리프", "𝖠𝖡𝖢𝖣𝖤𝖥𝖦𝖧𝖨𝖩𝖪𝖫𝖬𝖭𝖮𝖯𝖰𝖱𝖲𝖳𝖴𝖵𝖶𝖷𝖸𝖹", "𝖺𝖻𝖼𝖽𝖾𝖿𝗀𝗁𝗂𝗃𝗄𝗅𝗆𝗇𝗈𝗉𝗊𝗋𝗌𝗍𝗎𝗏𝗐𝗑𝗒𝗓", "𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫"),
+            ("산세리프 굵게", "𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭", "𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇", "𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵"),
+            ("둥근 글자", "ⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏ", "ⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩ", "⓪①②③④⑤⑥⑦⑧⑨"),
+            ("고딕", "𝔄𝔅ℭ𝔇𝔈𝔉𝔊ℌℑ𝔍𝔎𝔏𝔐𝔑𝔒𝔓𝔔ℜ𝔖𝔗𝔘𝔙𝔚𝔛𝔜ℨ", "𝔞𝔟𝔠𝔡𝔢𝔣𝔤𝔥𝔦𝔧𝔨𝔩𝔪𝔫𝔬𝔭𝔮𝔯𝔰𝔱𝔲𝔳𝔴𝔵𝔶𝔷", "0123456789"),
+            ("이중선", "𝔸𝔹ℂ𝔻𝔼𝔽𝔾ℍ𝕀𝕁𝕂𝕃𝕄ℕ𝕆ℙℚℝ𝕊𝕋𝕌𝕍𝕎𝕏𝕐ℤ", "𝕒𝕓𝕔𝕕𝕖𝕗𝕘𝕙𝕚𝕛𝕜𝕝𝕞𝕟𝕠𝕡𝕢𝕣𝕤𝕥𝕦𝕧𝕨𝕩𝕪𝕫", "𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡"),
+            ("고정폭", "𝙰𝙱𝙲𝙳𝙴𝙵𝙶𝙷𝙸𝙹𝙺𝙻𝙼𝙽𝙾𝙿𝚀𝚁𝚂𝚃𝚄𝚅𝚆𝚇𝚈𝚉", "𝚊𝚋𝚌𝚍𝚎𝚏𝚐𝚑𝚒𝚓𝚔𝚕𝚖𝚗𝚘𝚙𝚚𝚛𝚜𝚝𝚞𝚟𝚠𝚡𝚢𝚣", "𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿"),
+            ("전각", "ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ", "ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ", "０１２３４５６７８９"),
+            ("작은 대문자", "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡxʏᴢ", "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡxʏᴢ", "0123456789"),
+        ]
+        return styles.map { name, upper, lower, digits in
+            let up = Array(upper), low = Array(lower), dig = Array(digits)
+            let converted = text.map { ch -> String in
+                if let v = ch.asciiValue {
+                    if v >= 65 && v <= 90 { return String(up[Int(v - 65)]) }
+                    if v >= 97 && v <= 122 { return String(low[Int(v - 97)]) }
+                    if v >= 48 && v <= 57 { return String(dig[Int(v - 48)]) }
+                }
+                return String(ch)
+            }.joined()
+            return EmojiItem(emoji: converted, name: name)
+        }
+    }
+
+    private var kaomojiItems: [EmojiItem] {
+        [
+            ("(๑˃̵ᴗ˂̵)و", "기쁨 신남"), ("(˶ᵔᵕᵔ˶)", "기쁨 미소"), ("(´꒳`)", "기쁨 미소"),
+            ("(⁎˃ᆺ˂)", "기쁨"), ("(*´▽`*)", "기쁨"), ("(๑•ᴗ•๑)", "기쁨"),
+            ("♡(˃͈ દ ˂͈ ༶ )", "사랑 하트"), ("(´∀｀)♡", "사랑 하트"), ("( ˘ ³˘)♥", "사랑 뽀뽀"),
+            ("(灬º‿º灬)♡", "사랑 하트"), ("ෆ˙ᵕ˙ෆ", "사랑"), ("(っ˘з(˘⌣˘ )", "사랑 뽀뽀"),
+            ("(˶˃ ᵕ ˂˶)", "부끄러움"), ("(⁄ ⁄•⁄ω⁄•⁄ ⁄)", "부끄러움"), ("(,,>﹏<,,)", "부끄러움"),
+            ("(っ˘ω˘ς )", "졸림 편안"), ("(￣ρ￣)..zzZZ", "졸림"), ("(∪｡∪)｡｡｡zzz", "졸림"),
+            ("(´；ω；`)", "슬픔 눈물"), ("(╥﹏╥)", "슬픔 눈물"), ("(｡•́︿•̀｡)", "슬픔"),
+            ("( •̀ ω •́ )✧", "결의 반짝"), ("(ง •̀_•́)ง", "결의 화이팅"), ("ᕦ(ò_óˇ)ᕤ", "결의 힘"),
+            ("(╯°□°)╯︵ ┻━┻", "화남 테이블"), ("(¬_¬)", "시큰둥"), ("(¬‿¬)", "능글"),
+            ("(・_・;)", "당황 땀"), ("(°ロ°) !", "놀람"), ("Σ(°△°|||)", "놀람"),
+            ("ฅ^•ﻌ•^ฅ", "고양이"), ("(ฅ´ω`ฅ)", "고양이"), ("U・ᴥ・U", "강아지"),
+            ("(・⊝・)", "새"), ("ʕ•ᴥ•ʔ", "곰"), ("(๑･ิ㉨･ิ)っ", "곰"),
+            ("✿", "꽃 장식"), ("❀", "꽃 장식"), ("✧˖°", "반짝 장식"),
+            ("⋆｡°✩", "별 장식"), ("˖⁺‧₊˚", "반짝 장식"), ("˚₊‧꒰ა ♡ ໒꒱ ‧₊˚", "하트 장식"),
+            ("꒰⑅ᵕ༚ᵕ꒱˖♡", "하트 장식"), ("─ ✧ ─", "구분선 장식"), ("· · ───── ·𖥸· ───── · ·", "구분선 장식"),
+            ("┈┈┈┈୨୧┈┈┈┈", "리본 구분선"), ("✎﹏﹏﹏", "연필 장식"), ("☁︎", "구름 장식"),
+        ].map { EmojiItem(emoji: $0.0, name: $0.1) }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         buildPanel()
         panel.orderFrontRegardless()
     }
 
+    private var isWideTab: Bool { selectedTab == "폰트" || selectedTab == "이모티콘" }
+
     private func contentHeight() -> CGFloat {
         if collapsed { return 0 }
+        if isWideTab {
+            let perRow = selectedTab == "폰트" ? 1 : 2
+            let rows = max(1, Int(ceil(Double(currentItems.count) / Double(perRow))))
+            return min(CGFloat(rows) * 36, cell * 8)
+        }
         let rows = max(1, Int(ceil(Double(currentItems.count) / Double(columns))))
         let needed = CGFloat(rows) * cell
         return min(needed, cell * 8)
@@ -391,7 +456,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSSearchFieldDelegate 
 
     private func layoutTabs() {
         // 탭 10개를 두 줄로 나눈다.
-        let perRow = 5
+        let perRow = 6
         let gap: CGFloat = 6
         let width = (tabContainer.bounds.width - gap * CGFloat(perRow - 1)) / CGFloat(perRow)
         for (index, button) in tabButtons.enumerated() {
@@ -410,22 +475,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSSearchFieldDelegate 
     private func rebuildGrid() {
         gridView.subviews.forEach { $0.removeFromSuperview() }
         let items = currentItems
-        let rows = max(1, Int(ceil(Double(items.count) / Double(columns))))
+        let wide = isWideTab
+        let perRow = wide ? (selectedTab == "폰트" ? 1 : 2) : columns
+        let rowHeight: CGFloat = wide ? 36 : cell
+        let rows = max(1, Int(ceil(Double(items.count) / Double(perRow))))
         gridView.frame = NSRect(
             x: 0,
             y: 0,
             width: CGFloat(columns) * cell,
-            height: CGFloat(rows) * cell
+            height: CGFloat(rows) * rowHeight
         )
         for (index, item) in items.enumerated() {
-            let col = index % columns
-            let row = index / columns
+            let col = index % perRow
+            let row = index / perRow
+            let colWidth = CGFloat(columns) * cell / CGFloat(perRow)
             let button = EmojiButton(frame: NSRect(
-                x: CGFloat(col) * cell + 1,
-                y: CGFloat(row) * cell + 1,
-                width: cell - 2,
-                height: cell - 2
+                x: CGFloat(col) * colWidth + 1,
+                y: CGFloat(row) * rowHeight + 1,
+                width: colWidth - 2,
+                height: rowHeight - 2
             ))
+            if wide {
+                button.font = .systemFont(ofSize: selectedTab == "폰트" ? 16 : 13)
+                button.alignment = .center
+                button.lineBreakMode = .byTruncatingTail
+            }
             button.title = item.emoji
             button.target = self
             button.action = #selector(emojiClicked(_:))
@@ -447,6 +521,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSSearchFieldDelegate 
     @objc private func tabClicked(_ sender: TabButton) {
         selectedTab = sender.title
         searchField.stringValue = ""
+        searchField.placeholderString = selectedTab == "폰트"
+            ? "변환할 영문 입력 · kkotto"
+            : "검색 · 꽃, 하트, 커피, heart"
         for button in tabButtons {
             button.isSelectedTab = (button.title == selectedTab)
         }
